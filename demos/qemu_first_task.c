@@ -34,7 +34,7 @@ int main()
 	shell_cmd("uname -r", version2, sizeof(version2));
 	version2[strlen(version2) - 1] = '\0';
 
-	char email[] = "test@test.test";
+	char email[] = "yadekina.diana@gmail.com";
 
 	char total1[1024];
 	snprintf(total1, sizeof(total1), "%s %s %s", version1, email, model);
@@ -50,7 +50,7 @@ int main()
 	uint32_t result = 0;
 
 	for (unsigned int i = 0; i < len; ++i) {
-		result |= (t1[i] >> 1) + (~t2[i] >> 1);
+		result ^= (t1[i] >> 1) + (~t2[i] >> 1);
 	}
 
 	printf("Result: %u\n", result);
