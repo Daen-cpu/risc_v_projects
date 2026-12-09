@@ -1,0 +1,4 @@
+# /opt/misa
+misa = 0x80000000003411ad
+Architecture: RV64
+Extensions: A C D F H I M S U V

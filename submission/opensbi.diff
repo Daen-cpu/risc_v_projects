@@ -1,0 +1,89 @@
+diff --git a/include/sbi/sbi_ecall_interface.h b/include/sbi/sbi_ecall_interface.h
+index acb91a01..0afbd54e 100644
+--- a/include/sbi/sbi_ecall_interface.h
++++ b/include/sbi/sbi_ecall_interface.h
+@@ -486,6 +486,10 @@ enum sbi_sse_state {
+ #define SBI_EXT_EXPERIMENTAL_END		0x08FFFFFF
+ #define SBI_EXT_VENDOR_START			0x09000000
+ #define SBI_EXT_VENDOR_END			0x09FFFFFF
++
++#define SBI_EXT_MISA                            0x09000000
++#define SBI_EXT_MISA_READ                       0
++
+ #define SBI_EXT_FIRMWARE_START			0x0A000000
+ #define SBI_EXT_FIRMWARE_END			0x0AFFFFFF
+ 
+diff --git a/lib/sbi/Kconfig b/lib/sbi/Kconfig
+index e76aecca..48388d48 100644
+--- a/lib/sbi/Kconfig
++++ b/lib/sbi/Kconfig
+@@ -27,6 +27,11 @@ config SBI_ECALL_TIME
+ 	bool "Timer extension"
+ 	default y
+ 
++config SBI_ECALL_MISA
++        bool "MISA extension"
++        default y
++
++
+ config SBI_ECALL_RFENCE
+ 	bool "RFENCE extension"
+ 	default y
+diff --git a/lib/sbi/objects.mk b/lib/sbi/objects.mk
+index c29c888f..8f011b90 100644
+--- a/lib/sbi/objects.mk
++++ b/lib/sbi/objects.mk
+@@ -19,6 +19,9 @@ libsbi-objs-y += sbi_ecall_exts.carray.o
+ carray-sbi_ecall_exts-$(CONFIG_SBI_ECALL_TIME) += ecall_time
+ libsbi-objs-$(CONFIG_SBI_ECALL_TIME) += sbi_ecall_time.o
+ 
++carray-sbi_ecall_exts-$(CONFIG_SBI_ECALL_MISA) += ecall_misa
++libsbi-objs-$(CONFIG_SBI_ECALL_MISA) += sbi_ecall_misa.o
++
+ carray-sbi_ecall_exts-$(CONFIG_SBI_ECALL_RFENCE) += ecall_rfence
+ libsbi-objs-$(CONFIG_SBI_ECALL_RFENCE) += sbi_ecall_rfence.o
+ 
+diff --git a/lib/sbi/sbi_ecall_misa.c b/lib/sbi/sbi_ecall_misa.c
+new file mode 100644
+index 00000000..da9bac13
+--- /dev/null
++++ b/lib/sbi/sbi_ecall_misa.c
+@@ -0,0 +1,38 @@
++#include <sbi/riscv_asm.h>
++#include <sbi/riscv_encoding.h>
++#include <sbi/sbi_error.h>
++#include <sbi/sbi_ecall.h>
++#include <sbi/sbi_ecall_interface.h>
++#include <sbi/sbi_trap.h>
++
++
++
++static int sbi_ecall_misa_handler(unsigned long extid,
++                                  unsigned long funcid,
++                                  struct sbi_trap_regs *regs,
++                                  struct sbi_ecall_return *out)
++{
++        (void)extid;
++	(void)regs;
++	if (funcid != SBI_EXT_MISA_READ)
++                return SBI_ENOTSUPP;
++
++        out->value = csr_read(CSR_MISA);
++
++        return SBI_SUCCESS;
++}
++
++struct sbi_ecall_extension ecall_misa;
++
++static int sbi_ecall_misa_register_extensions(void)
++{
++        return sbi_ecall_register_extension(&ecall_misa);
++}
++
++struct sbi_ecall_extension ecall_misa = {
++        .name                   = "misa",
++        .extid_start            = SBI_EXT_MISA,
++        .extid_end              = SBI_EXT_MISA,
++        .register_extensions    = sbi_ecall_misa_register_extensions,
++        .handle                 = sbi_ecall_misa_handler,
++};

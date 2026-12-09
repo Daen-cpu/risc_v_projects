@@ -1,0 +1,64 @@
+diff --git a/arch/riscv/include/asm/sbi.h b/arch/riscv/include/asm/sbi.h
+index 5725e0ca4dda..f4e078985543 100644
+--- a/arch/riscv/include/asm/sbi.h
++++ b/arch/riscv/include/asm/sbi.h
+@@ -46,6 +46,8 @@ enum sbi_ext_id {
+ 	/* Vendor extensions must lie within this range */
+ 	SBI_EXT_VENDOR_START = 0x09000000,
+ 	SBI_EXT_VENDOR_END = 0x09FFFFFF,
++
++	SBI_EXT_MISA = 0x09000000,
+ };
+ 
+ enum sbi_ext_base_fid {
+@@ -93,6 +95,10 @@ enum sbi_hsm_hart_state {
+ 	SBI_HSM_STATE_RESUME_PENDING,
+ };
+ 
++enum sbi_ext_misa_fid {
++        SBI_EXT_MISA_READ = 0,
++};
++
+ #define SBI_HSM_SUSP_BASE_MASK			0x7fffffff
+ #define SBI_HSM_SUSP_NON_RET_BIT		0x80000000
+ #define SBI_HSM_SUSP_PLAT_BASE			0x10000000
+diff --git a/arch/riscv/kernel/sys_riscv.c b/arch/riscv/kernel/sys_riscv.c
+index 22fc9b3268be..572104af5dfd 100644
+--- a/arch/riscv/kernel/sys_riscv.c
++++ b/arch/riscv/kernel/sys_riscv.c
+@@ -8,6 +8,7 @@
+ #include <linux/syscalls.h>
+ #include <asm/cacheflush.h>
+ #include <asm-generic/mman-common.h>
++#include <asm/sbi.h>
+ 
+ static long riscv_sys_mmap(unsigned long addr, unsigned long len,
+ 			   unsigned long prot, unsigned long flags,
+@@ -78,6 +79,18 @@ SYSCALL_DEFINE3(riscv_flush_icache, uintptr_t, start, uintptr_t, end,
+ 	return 0;
+ }
+ 
++SYSCALL_DEFINE0(read_machine_misa)
++{
++	struct sbiret ret;
++
++	ret = sbi_ecall(SBI_EXT_MISA, SBI_EXT_MISA_READ, 0, 0, 0, 0, 0, 0);
++
++	if (ret.error)
++		return sbi_err_map_linux_errno(ret.error);
++
++	return (long)ret.value;
++}
++
+ /* Not defined using SYSCALL_DEFINE0 to avoid error injection */
+ asmlinkage long __riscv_sys_ni_syscall(const struct pt_regs *__unused)
+ {
+diff --git a/scripts/syscall.tbl b/scripts/syscall.tbl
+index 7a42b32b6577..138f38ffe7a8 100644
+--- a/scripts/syscall.tbl
++++ b/scripts/syscall.tbl
+@@ -412,3 +412,4 @@
+ 469	common	file_setattr			sys_file_setattr
+ 470	common	listns				sys_listns
+ 471	common	rseq_slice_yield		sys_rseq_slice_yield
++472     riscv   read_machine_misa               sys_read_machine_misa
